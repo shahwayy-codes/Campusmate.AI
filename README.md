@@ -33,7 +33,7 @@ Question > cache > hybrid search > reranker > LLM (llama3.2) > streamed answer
     docker compose up -d --build
     docker compose down
 
-Open http://127.0.0.1:8000. Use one method at a time, as both use port 8000.
+Open http://127.0.0.1:5500. Use one method at a time, as both use port 8000.
 
 ## Monitoring (optional, needs more RAM)
     docker compose --profile monitoring up -d
