@@ -80,3 +80,6 @@ In `questions.csv`, leave `source` empty for questions that should be refused.
 
 ## Scaling design (not implemented)
 Target: 10,000 users and 3,000 QPS. This would need many stateless API servers, shared Redis, a replicated vector database (Qdrant or Milvus), a search server, Kubernetes autoscaling and GPU model serving (vLLM). Assuming 40% cache hits and 3,000 output tokens per second per GPU, the LLM alone needs about 180 GPUs. These are estimates, not measurements.
+
+## Author
+Shahwaiz Hussain
