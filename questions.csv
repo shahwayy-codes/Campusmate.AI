@@ -1,0 +1,32 @@
+question,source
+When are semester fees due?,fees.txt
+How many days do I have to pay the fee voucher?,fees.txt
+Is there a penalty for paying late?,fees.txt
+Can I pay my fees in installments?,fees.txt
+Which office handles the installment plan?,fees.txt
+What attendance do I need for finals?,attendance.txt
+Can I sit the final with low attendance?,attendance.txt
+When should I submit a medical leave application?,attendance.txt
+Where do I submit medical leave?,attendance.txt
+What is the minimum attendance percentage?,attendance.txt
+In which week are midterms?,exams.txt
+When are final exams held?,exams.txt
+What should I bring to an exam?,exams.txt
+Are phones allowed in the exam hall?,exams.txt
+How do I get my paper rechecked?,exams.txt
+What is the deadline for a recheck request?,exams.txt
+How often do admissions open?,admissions.txt
+What documents are needed to apply?,admissions.txt
+Is there an entry test?,admissions.txt
+Do applicants have an interview?,admissions.txt
+How many photographs are required for admission?,admissions.txt
+What are the library timings?,library.txt
+Is the library open on Saturday?,library.txt
+How many books can I borrow?,library.txt
+How long can I keep a library book?,library.txt
+Is there a fine for returning a book late?,library.txt
+What is the price of gold today?,
+How do I cook biryani?,
+Who won the cricket world cup?,
+What is the hostel fee?,
+Tell me a joke,

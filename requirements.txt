@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+numpy
+rank-bm25
+sentence-transformers
+httpx
+redis
+prometheus-fastapi-instrumentator
+pypdf

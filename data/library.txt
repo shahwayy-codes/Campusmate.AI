@@ -1,0 +1,4 @@
+SAMPLE DATA, replace with real documents.
+The library is open Monday to Saturday from 9 am to 6 pm.
+
+Students can borrow up to 3 books for 14 days. A fine applies for late returns.

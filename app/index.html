@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusMate</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light dark; --bg:#f3f6f8; --card:#fff; --ink:#14213d; --band:#123c69; --mark:#ffc43d; --line:#d5dee6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1724; --card:#172335; --ink:#e8eef5; --line:#2b3b52; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Bricolage Grotesque", system-ui, sans-serif; height:100dvh; display:flex; flex-direction:column; }
+  header { background:var(--band); color:#fff; padding:18px max(20px, calc(50% - 340px)); border-bottom:6px solid var(--mark); }
+  h1 { margin:0; font-size:1.9rem; }
+  header p { margin:0; }
+  main, form { width:100%; max-width:720px; margin:0 auto; padding:16px 20px; }
+  main { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+  .msg { max-width:85%; padding:12px 16px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .me { align-self:flex-end; background:var(--band); color:#fff; border-bottom-right-radius:3px; }
+  .bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); border-bottom-left-radius:3px; }
+  small { display:block; margin-top:8px; opacity:.7; }
+  #tries { display:flex; flex-wrap:wrap; gap:8px; }
+  button { font:inherit; cursor:pointer; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:8px 16px; }
+  form { display:flex; gap:8px; }
+  input { flex:1; min-width:0; font:inherit; padding:12px 18px; border-radius:999px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  #send { background:var(--mark); border:0; color:#14213d; font-weight:700; padding:0 24px; }
+  button:disabled { opacity:.5; cursor:wait; }
+  :focus-visible { outline:3px solid var(--mark); outline-offset:2px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  #new { background:transparent; color:#fff; border-color:#fff6; }
+  .msg { flex-shrink:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font-size:.85rem; white-space:normal; }
+  .chips span, .chips button { border:1px solid var(--line); border-radius:999px; padding:3px 10px; font-size:.85rem; background:var(--bg); }
+  #tries button { border-radius:12px; border-left:5px solid var(--mark); text-align:left; flex:1 1 200px; padding:14px; }
+  #tries button:hover { border-color:var(--mark); }
+  .dots::after { content:"•"; animation:dots 1.2s infinite steps(1); }
+  @keyframes dots { 33% { content:"• •"; } 66% { content:"• • •"; } }
+  @media (prefers-reduced-motion: reduce) { .dots::after { animation:none; content:"• • •"; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>CampusMate</h1><p>Your university helpdesk assistant</p></div>
+  <button type="button" id="new">New chat</button>
+</header>
+<main id="chat" aria-live="polite"></main>
+<template id="welcome">
+  <div class="msg bot">Hi, I’m CampusMate. I answer from the university’s documents. Pick a question or type your own.</div>
+  <div id="tries">
+    <button type="button" class="try">When are semester fees due?</button>
+    <button type="button" class="try">What attendance do I need for finals?</button>
+    <button type="button" class="try">Can I pay fees in installments?</button>
+  </div>
+</template>
+<form id="form">
+  <input id="q" aria-label="Your question" placeholder="Type your question" minlength="3" maxlength="500" autocomplete="off" required>
+  <button id="send">Ask</button>
+</form>
+<script>
+const newChat = document.getElementById("new");
+function reset() { chat.replaceChildren(welcome.content.cloneNode(true)); q.focus(); }
+function add(text, who) {
+  const el = document.createElement("div");
+  el.className = "msg " + who;
+  el.textContent = text;
+  chat.append(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
+}
+function chip(row, text, action) {
+  const el = document.createElement(action ? "button" : "span");
+  el.textContent = text;
+  if (action) { el.type = "button"; el.onclick = () => action(el); }
+  row.append(el);
+}
+async function ask(question, reply) {
+  send.disabled = newChat.disabled = true;
+  reply.textContent = "Searching the documents ";
+  const dots = document.createElement("span");
+  dots.className = "dots";
+  reply.append(dots);
+  const row = document.createElement("div");
+  row.className = "chips";
+  try {
+    const r = await fetch("/stream", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+    if (!r.ok) throw new Error(r.status);
+    const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "", answer = "", data = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const lines = (buffer + value).split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        if (event.error) throw new Error("503");
+        if (event.text) { answer += event.text; reply.textContent = answer; chat.scrollTop = chat.scrollHeight; }
+        if (event.sources) data = event;
+      }
+    }
+    if (!data) throw new Error("cut off");
+    data.answer = answer;
+    data.sources.forEach((name) => chip(row, "📄 " + name));
+    if (data.cached) chip(row, "Saved answer");
+    chip(row, "Copy", async (b) => {
+      try { await navigator.clipboard.writeText(data.answer); b.textContent = "Copied"; }
+      catch { b.textContent = "Copy failed"; }
+    });
+  } catch (err) {
+    reply.textContent = err.message === "502" ? "The server is still starting. Wait a minute, then try again."
+      : err.message === "503" ? "The AI model didn’t respond. Check that Ollama is running."
+      : "Couldn’t get an answer. Check that the server is running.";
+    chip(row, "Try again", () => { if (!send.disabled) ask(question, reply); });
+  }
+  reply.append(row);
+  send.disabled = newChat.disabled = false;
+  chat.scrollTop = chat.scrollHeight;
+}
+chat.onclick = (e) => {
+  if (!e.target.classList.contains("try") || send.disabled) return;
+  q.value = e.target.textContent;
+  form.requestSubmit();
+};
+form.onsubmit = (e) => {
+  e.preventDefault();
+  const question = q.value.trim();
+  if (send.disabled || question.length < 3) return;
+  q.value = "";
+  add(question, "me");
+  ask(question, add("", "bot"));
+};
+newChat.onclick = reset;
+reset();
+</script>
+</body>
+</html>
